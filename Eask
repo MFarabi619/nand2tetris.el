@@ -19,4 +19,5 @@
 
 (development
  (depends-on "buttercup")
+ (depends-on "relint")
  (depends-on "undercover"))

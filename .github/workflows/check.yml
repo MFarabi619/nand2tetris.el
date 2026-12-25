@@ -1,0 +1,39 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        emacs-version:
+          - "30.1"
+          - "31.1"
+    env:
+      NAND2TETRIS_BUNDLE: ${{ github.workspace }}/.bundle/nand2tetris.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: jcs090218/setup-emacs@master
+        with:
+          version: ${{ matrix.emacs-version }}
+      - uses: emacs-eask/setup-eask@master
+        with:
+          version: snapshot
+      - name: Lint the entry point
+        run: npx --yes @biomejs/biome@2.6.3 check nand2tetris.mjs
+      - name: Install the simulator bundle
+        run: >
+          emacs --batch -L . -l nand2tetris
+          --eval '(let ((nand2tetris-bundle (getenv "NAND2TETRIS_BUNDLE"))) (princ (nand2tetris--install-command)))'
+          | sh -e
+      - run: eask install-deps --dev
+      - name: Lint the regexps
+        run: eask emacs --batch -l relint -f relint-batch nand2tetris.el nand2tetris-chips-generate.el nand2tetris-tests.el
+      - run: eask run script check
