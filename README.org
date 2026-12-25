@@ -1,31 +1,91 @@
-#+TITLE: nand2tetris.el
+#+title: [[https://www.nand2tetris.org][Nand2Tetris]] HDL editing, checking and grading for Emacs
 
-[[http://melpa.org/#/nand2tetris][file:http://melpa.org/packages/nand2tetris-badge.svg]]
+| Command               | Key       | What it does                                                                  |
+|-----------------------+-----------+-------------------------------------------------------------------------------|
+| =nand2tetris-mode=    |           | Major mode for =.hdl= files, with Eldoc, completion and a Flymake backend     |
+| =nand2tetris-grade=   | =C-c C-c= | Test the chips in the current directory against the course's test scripts     |
+| =nand2tetris-install= |           | Install the simulator bundle                                                  |
 
-The aim of this package is to be best emacs tool to accompany you on your
-nand2tetris journey [[https://www.coursera.org/course/nand2tetris1][in Coursera]], or the [[http://www.nand2tetris.org][Official Website for it]].
+| Where point is              | Completion offers                                   |
+|-----------------------------+-----------------------------------------------------|
+| Start of a line             | Chip names, expanding to ~Mux(a=, b=, sel=, out=);~ |
+| Inside a part's parentheses | That part's pins, with bus widths                   |
+| After an equals sign        | The chip's own pins, wires in use, =true=, =false=  |
 
- ~Only works on Linux/OSX...for now~ 
+* Screenshots
 
-**  Getting Started
+Grading a project whose chips are tangled from an Org file:
 
-Set the path to your nand2tetris directory with e.g. =(setq nand2tetris-core-base-dir "~/nand2tetris")=.
+[[file:img/grade-project-1.png]]
 
+The ALU of project 2, graded with the rest of its project:
 
-** Goodies
+[[file:img/grade-project-2.png]]
 
-Using =C-c C-c= will call =nand2tetris/tests-current-hdl-elsewhere= which is the same as
-running:
+Grading from an HDL buffer, beside the course's compare file and test script:
 
-#+begin_src sh
-    HardwareSimulator.sh FILE.tst    Starts the Hardware Simulator and runs the
-                                     FILE.tst test script.  The success/failure
-                                     message is printed to the command console.
+[[file:img/grade-hdl-file.png]]
+
+* Requirements
+
+Emacs 30.1. Checking and grading need =node=; =nand2tetris-install= also
+needs =git=, =npm= and a POSIX shell, so macOS, Linux or a BSD.
+
+* Install
+
+Doom Emacs, in =packages.el=:
+
+#+begin_src emacs-lisp
+(package! nand2tetris
+  :recipe (:host github :repo "MFarabi619/nand2tetris.el"
+           :files ("nand2tetris.el" "nand2tetris-chips.el" "nand2tetris.mjs")))
 #+end_src
 
-And printing the result in the modeline, it looks like this:
+Anywhere else, put those three files in one directory on the =load-path= and
+=(require 'nand2tetris)=.
 
-[[file:img/test-current-hdl.png]]
+Then run =M-x nand2tetris-install=. The course's simulator is not published
+as a package, so this fetches [[https://github.com/nand2tetris/web-ide][web-ide]] at the commit named by
+=nand2tetris-repository-commit= into a temporary directory and bundles its
+simulator with =nand2tetris.mjs= into one JavaScript file, the simulator
+bundle. The bundle records what it was built from, so after you update this
+package or change the commit, the package tells you to run the install again.
 
-** Contributors
-- @davidshepherd7 
+* Notes
+
+- Flymake shows one diagnostic at a time, because the simulator stops at the
+  first compile error.
+- A part that is not a built-in chip is read from the same directory, so
+  helper chips work, and =M-.= on a part visits its file there.
+- A failed comparison lists the rows that differ, expected against actual.
+- The simulator bundle runs on this machine, so remote directories are
+  refused.
+
+* Development
+
+#+begin_src sh
+eask run script check
+npx @biomejs/biome@2.6.3 check nand2tetris.mjs
+#+end_src
+
+The specs that run the simulator bundle are skipped where none is installed.
+CI builds one and names it in =NAND2TETRIS_BUNDLE=, which makes those specs
+mandatory; it also lints the regexps and reports coverage.
+
+=nand2tetris-chips.el= and the =.json= and =.txt= files under =fixtures/= are
+output of the simulator bundle, and specs fail when they drift from it. After
+changing =nand2tetris.mjs= or the commit, reinstall the bundle, run
+=M-x nand2tetris-chips-generate= from =nand2tetris-chips-generate.el=, and
+recapture the fixtures:
+
+#+begin_src sh
+node BUNDLE chips > fixtures/chips.json
+node BUNDLE grade fixtures/grade > fixtures/grade.txt
+for case in undefined-pin syntax-error astral-comment clean; do
+  node BUNDLE check fixtures/check Not < fixtures/check/$case.hdl > fixtures/check/$case.json
+done
+#+end_src
+
+* Credits
+
+A rewrite of [[https://github.com/CestDiego/nand2tetris.el][CestDiego/nand2tetris.el]] by Diego Berrocal.
