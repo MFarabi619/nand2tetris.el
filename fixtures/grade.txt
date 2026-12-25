@@ -1,0 +1,11 @@
+Mux.hdl:6:5: error: Undefined chip name: Bogus
+Not.hdl:1: info: passed
+Xor.hdl:1: error: 3 of 4 rows differ from Xor.cmp
+           | a | b |out|
+  expected | 0 | 1 | 1 |
+  actual   | 0 | 1 | 0 |
+  expected | 1 | 0 | 1 |
+  actual   | 1 | 0 | 0 |
+  expected | 1 | 1 | 0 |
+  actual   | 1 | 1 | 1 |
+1/3 passed; failed: Mux, Xor

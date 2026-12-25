@@ -1,0 +1,8 @@
+// 🙂 a comment with a character outside the Basic Multilingual Plane
+CHIP Not {
+    IN in;
+    OUT out;
+
+    PARTS:
+    Nand(a=in, b=in, out=out, nope=x);
+}
